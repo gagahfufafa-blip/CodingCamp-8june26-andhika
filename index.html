@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Counter</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" id="faviconLink" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===== WELCOME PAGE ===== -->
+<div id="welcomePage" class="page active">
+  <div class="welcome-card glass">
+    <div class="welcome-logo">
+      <img src="logo.svg" alt="Expense Counter" style="width:40px;height:40px;object-fit:contain;" />
+    </div>
+    <h1>Expense Counter</h1>
+    <p>Track your expenses, stay on budget, and take control of your finances.</p>
+
+    <div class="avatar-upload" id="avatarUpload" title="Upload profile photo (optional)">
+      <span class="avatar-placeholder" id="avatarPlaceholder">📷</span>
+      <img id="avatarPreview" src="" alt="" style="display:none" />
+      <input type="file" id="avatarInput" accept="image/*" />
+    </div>
+    <p class="avatar-hint">Profile photo (optional)</p>
+
+    <div class="form-group">
+      <label>YOUR NAME</label>
+      <input type="text" id="setupName" placeholder="e.g. Andhika" maxlength="30" />
+    </div>
+    <div class="form-group">
+      <label>MONTHLY BUDGET</label>
+      <div class="input-prefix-wrap">
+        <span class="input-prefix">Rp</span>
+        <input type="text" id="setupBudget"
+          placeholder="2.000.000"
+          inputmode="numeric" autocomplete="off"
+          oninput="formatBudgetInput(this, 'setupBudgetHint')" />
+      </div>
+      <div class="budget-input-hint" id="setupBudgetHint"></div>
+    </div>
+    <button class="btn btn-primary" onclick="startTracking()">🚀 Start Tracking</button>
+  </div>
+</div>
+
+<!-- ===== MAIN APP PAGE ===== -->
+<div id="appPage" class="page">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <div class="header-logo-icon">
+          <img src="logo.svg" alt="Expense Counter" style="width:22px;height:22px;object-fit:contain;" />
+        </div>
+        <span>Expense Counter</span>
+      </div>
+      <div class="nav-tabs" id="navTabs">
+        <button class="nav-tab active" data-section="dashboard" onclick="showSection('dashboard',this)">🏠 Dashboard</button>
+        <button class="nav-tab" data-section="add"       onclick="showSection('add',this)">➕ Add</button>
+        <button class="nav-tab" data-section="chart"     onclick="showSection('chart',this)">📊 Chart</button>
+        <button class="nav-tab" data-section="history"   onclick="showSection('history',this)">📅 History</button>
+        <button class="nav-tab" data-section="profile"   onclick="showSection('profile',this)">👤 Profile</button>
+      </div>
+      <div class="header-actions">
+        <span class="theme-icon" id="themeIcon">🌙</span>
+        <div class="theme-toggle" onclick="toggleTheme()" title="Toggle theme"></div>
+        <div class="user-avatar-sm" id="headerAvatar" onclick="showSection('profile',null)" title="View Profile">A</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="app-content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="section-dashboard" class="section active">
+      <div class="warning-banner" id="warningBanner">
+        <span id="warningText">⚠️ Budget exceeded!</span>
+      </div>
+
+      <div class="dashboard-hero">
+        <div class="hero-greeting">Welcome back 👋</div>
+        <div class="hero-name" id="heroName">Hello, User!</div>
+        <div class="hero-budget-row">
+          <div class="hero-budget-item">
+            <div class="hero-budget-label">Total Spent</div>
+            <div class="hero-budget-value" id="heroSpent">Rp0</div>
+          </div>
+          <div class="hero-budget-item">
+            <div class="hero-budget-label">Remaining</div>
+            <div class="hero-budget-value" id="heroRemaining">Rp0</div>
+          </div>
+          <div class="hero-budget-item">
+            <div class="hero-budget-label">Monthly Budget</div>
+            <div class="hero-budget-value" id="heroBudget">Rp0</div>
+          </div>
+        </div>
+        <div class="budget-bar-wrap">
+          <div class="budget-bar-label">
+            <span>Budget Used</span>
+            <span id="budgetPct">0%</span>
+          </div>
+          <div class="budget-bar">
+            <div class="budget-bar-fill" id="budgetBarFill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card glass">
+          <div class="stat-icon blue1">📅</div>
+          <div class="stat-label">Today</div>
+          <div class="stat-value blue1" id="statToday">Rp0</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-icon blue2">📆</div>
+          <div class="stat-label">This Week</div>
+          <div class="stat-value blue2" id="statWeek">Rp0</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-icon blue3">🗓️</div>
+          <div class="stat-label">This Month</div>
+          <div class="stat-value blue3" id="statMonth">Rp0</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-icon blue4">📊</div>
+          <div class="stat-label">This Year</div>
+          <div class="stat-value blue4" id="statYear">Rp0</div>
+        </div>
+      </div>
+
+      <div class="glass">
+        <div class="transactions-section">
+          <div class="section-title">📋 Recent Transactions</div>
+          <div class="tx-list" id="recentTxList">
+            <div class="empty-state">
+              <div class="empty-icon">💸</div>
+              <p>No transactions yet. Add your first expense!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ADD TRANSACTION ===== -->
+    <div id="section-add" class="section">
+      <div class="glass add-form">
+        <div class="section-title">💸 Add Transaction</div>
+
+        <div class="form-group">
+          <label>ITEM NAME</label>
+          <input type="text" id="txName" placeholder="e.g. Bakso, Grab, Netflix..." maxlength="50" />
+        </div>
+
+        <div class="form-group">
+          <label>AMOUNT</label>
+          <div class="input-prefix-wrap">
+            <span class="input-prefix">Rp</span>
+            <input type="text" id="txAmount"
+              placeholder="15000 atau 10k atau 1.5jt"
+              inputmode="decimal" autocomplete="off"
+              oninput="updateAmountHint()" />
+          </div>
+          <div class="amount-hint" id="amountHint"></div>
+        </div>
+
+        <div class="form-group">
+          <label>CATEGORY</label>
+          <div class="category-grid">
+            <button class="cat-btn selected" data-cat="Food"      onclick="selectCat(this)"><span class="cat-emoji">🍔</span>Food</button>
+            <button class="cat-btn"          data-cat="Transport" onclick="selectCat(this)"><span class="cat-emoji">🚗</span>Transport</button>
+            <button class="cat-btn"          data-cat="Fun"       onclick="selectCat(this)"><span class="cat-emoji">🎮</span>Fun</button>
+            <button class="cat-btn"          data-cat="Shopping"  onclick="selectCat(this)"><span class="cat-emoji">🛍️</span>Shopping</button>
+            <button class="cat-btn"          data-cat="Health"    onclick="selectCat(this)"><span class="cat-emoji">💊</span>Health</button>
+            <button class="cat-btn"          data-cat="Other"     onclick="selectCat(this)"><span class="cat-emoji">📦</span>Other</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>PHOTO (OPTIONAL)</label>
+          <div class="photo-upload-area" id="photoUploadArea">
+            <div class="upload-icon">📸</div>
+            <p>Click to upload receipt or photo</p>
+            <input type="file" id="txPhoto" accept="image/*" onchange="previewPhoto(this)" />
+          </div>
+          <div class="photo-preview" id="photoPreview">
+            <img id="photoPreviewImg" src="" alt="Preview" />
+            <button class="btn btn-danger" style="margin-top:8px;width:100%" onclick="clearPhoto()">Remove Photo</button>
+          </div>
+        </div>
+
+        <!-- DATE & TIME — otomatis, live clock -->
+        <div class="form-group">
+          <label>DATE &amp; TIME (Otomatis)</label>
+          <div class="datetime-display">
+            <div class="datetime-icon">🕐</div>
+            <div class="datetime-info">
+              <div class="datetime-sub">Waktu saat tombol Add ditekan</div>
+              <div class="datetime-value" id="txDateTimeLive">Memuat...</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="addTransaction()">➕ Add Transaction</button>
+      </div>
+    </div>
+
+    <!-- ===== CHART ===== -->
+    <div id="section-chart" class="section">
+      <div class="two-col">
+        <div class="glass chart-section">
+          <div class="section-title">📈 Spending by Category</div>
+          <div class="chart-wrap">
+            <canvas id="pieChart"></canvas>
+          </div>
+          <div class="chart-legend" id="chartLegend"></div>
+        </div>
+        <div class="glass chart-section">
+          <div class="section-title">📊 Category Breakdown</div>
+          <div id="catBreakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== HISTORY ===== -->
+    <div id="section-history" class="section">
+
+      <!-- Header + Filter -->
+      <div class="history-header glass">
+        <div class="history-header-left">
+          <div class="history-header-title">📅 Monthly History</div>
+          <div class="history-header-sub" id="historySubtitle">Semua riwayat pengeluaran</div>
+        </div>
+        <div class="history-filters">
+
+          <!-- Custom Dropdown BULAN -->
+          <div class="cd-wrap">
+            <div class="cd-label">Bulan</div>
+            <div class="cd" id="cdMonth">
+              <button class="cd-trigger" onclick="toggleDropdown('cdMonth')" type="button">
+                <span class="cd-trigger-text" id="cdMonthText">Semua Bulan</span>
+                <svg class="cd-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 8l5 5 5-5"/>
+                </svg>
+              </button>
+              <div class="cd-panel">
+                <div class="cd-group-label">Bulan</div>
+                <ul class="cd-list">
+                  <li class="cd-item cd-selected" data-val="" onclick="selectDropdown('cdMonth','','Semua Bulan')">Semua Bulan</li>
+                  <li class="cd-item" data-val="1"  onclick="selectDropdown('cdMonth','1','Januari')">Januari</li>
+                  <li class="cd-item" data-val="2"  onclick="selectDropdown('cdMonth','2','Februari')">Februari</li>
+                  <li class="cd-item" data-val="3"  onclick="selectDropdown('cdMonth','3','Maret')">Maret</li>
+                  <li class="cd-item" data-val="4"  onclick="selectDropdown('cdMonth','4','April')">April</li>
+                  <li class="cd-item" data-val="5"  onclick="selectDropdown('cdMonth','5','Mei')">Mei</li>
+                  <li class="cd-item" data-val="6"  onclick="selectDropdown('cdMonth','6','Juni')">Juni</li>
+                  <li class="cd-item" data-val="7"  onclick="selectDropdown('cdMonth','7','Juli')">Juli</li>
+                  <li class="cd-item" data-val="8"  onclick="selectDropdown('cdMonth','8','Agustus')">Agustus</li>
+                  <li class="cd-item" data-val="9"  onclick="selectDropdown('cdMonth','9','September')">September</li>
+                  <li class="cd-item" data-val="10" onclick="selectDropdown('cdMonth','10','Oktober')">Oktober</li>
+                  <li class="cd-item" data-val="11" onclick="selectDropdown('cdMonth','11','November')">November</li>
+                  <li class="cd-item" data-val="12" onclick="selectDropdown('cdMonth','12','Desember')">Desember</li>
+                </ul>
+              </div>
+            </div>
+            <!-- hidden input for JS -->
+            <input type="hidden" id="filterMonth" value="" />
+          </div>
+
+          <!-- Custom Dropdown TAHUN -->
+          <div class="cd-wrap">
+            <div class="cd-label">Tahun</div>
+            <div class="cd" id="cdYear">
+              <button class="cd-trigger" onclick="toggleDropdown('cdYear')" type="button">
+                <span class="cd-trigger-text" id="cdYearText">Semua Tahun</span>
+                <svg class="cd-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 8l5 5 5-5"/>
+                </svg>
+              </button>
+              <div class="cd-panel">
+                <div class="cd-group-label">Tahun</div>
+                <ul class="cd-list" id="cdYearList">
+                  <li class="cd-item cd-selected" data-val="" onclick="selectDropdown('cdYear','','Semua Tahun')">Semua Tahun</li>
+                </ul>
+              </div>
+            </div>
+            <input type="hidden" id="filterYear" value="" />
+          </div>
+
+          <!-- Reset -->
+          <div class="cd-wrap cd-reset-wrap">
+            <div class="cd-label">&nbsp;</div>
+            <button class="btn-filter-reset" onclick="resetHistoryFilter()" type="button">Reset</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Summary Stats -->
+      <div class="history-summary-row">
+        <div class="glass history-summary-card">
+          <div class="hsum-icon" style="background:rgba(124,58,237,0.2)">📆</div>
+          <div class="hsum-info">
+            <div class="hsum-label">Total Bulan</div>
+            <div class="hsum-value purple" id="hsumMonths">0</div>
+          </div>
+        </div>
+        <div class="glass history-summary-card">
+          <div class="hsum-icon" style="background:rgba(239,68,68,0.2)">💸</div>
+          <div class="hsum-info">
+            <div class="hsum-label">Total Transaksi</div>
+            <div class="hsum-value red" id="hsumTx">0</div>
+          </div>
+        </div>
+        <div class="glass history-summary-card">
+          <div class="hsum-icon" style="background:rgba(16,185,129,0.2)">💰</div>
+          <div class="hsum-info">
+            <div class="hsum-label">Total Pengeluaran</div>
+            <div class="hsum-value green" id="hsumTotal">Rp0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Month List -->
+      <div class="month-list" id="monthList">
+        <div class="empty-state glass" style="padding:48px 20px">
+          <div class="empty-icon">📅</div>
+          <p>Belum ada riwayat pengeluaran.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===== PROFILE ===== -->
+    <div id="section-profile" class="section">
+
+      <!-- Hero -->
+      <div class="profile-hero glass">
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar" id="profileAvatarBig">A</div>
+          <label class="profile-avatar-edit" title="Ganti foto">
+            📷
+            <input type="file" id="profileAvatarInput" accept="image/*" onchange="handleProfileAvatarChange(this)" />
+          </label>
+        </div>
+        <div class="profile-hero-info">
+          <div class="profile-hero-name"   id="profileHeroName">User</div>
+          <div class="profile-hero-since"  id="profileHeroSince">Member since —</div>
+          <div class="profile-hero-budget">
+            <span class="profile-budget-badge" id="profileHeroBudget">Budget: Rp0 / month</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Clock -->
+      <div class="glass profile-clock-card">
+        <div class="clock-icon">🕐</div>
+        <div class="clock-info">
+          <div class="clock-time" id="profileClockTime">00:00:00</div>
+          <div class="clock-date" id="profileClockDate">—</div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="profile-stats-grid">
+        <div class="glass profile-stat-card">
+          <div class="pstat-icon" style="background:rgba(37,99,235,0.15)">�</div>
+          <div class="pstat-label">Total Transaksi</div>
+          <div class="pstat-value blue1" id="pstatTotal">0</div>
+        </div>
+        <div class="glass profile-stat-card">
+          <div class="pstat-icon" style="background:rgba(239,68,68,0.15)">📉</div>
+          <div class="pstat-label">Total Pengeluaran</div>
+          <div class="pstat-value red" id="pstatSpent">Rp0</div>
+        </div>
+        <div class="glass profile-stat-card">
+          <div class="pstat-icon" style="background:rgba(59,130,246,0.15)">�</div>
+          <div class="pstat-label">Pengeluaran Terbesar</div>
+          <div class="pstat-value blue2" id="pstatBiggest">Rp0</div>
+        </div>
+        <div class="glass profile-stat-card">
+          <div class="pstat-icon" style="background:rgba(96,165,250,0.15)">📊</div>
+          <div class="pstat-label">Rata-rata / Transaksi</div>
+          <div class="pstat-value blue3" id="pstatAvg">Rp0</div>
+        </div>
+      </div>
+
+      <!-- Edit Profile -->
+      <div class="profile-bottom-row">
+        <div class="glass profile-edit-card">
+          <div class="section-title">✏️ Edit Profile</div>
+          <div class="form-group">
+            <label>YOUR NAME</label>
+            <input type="text" id="profileName" placeholder="e.g. Andhika" maxlength="30" />
+          </div>
+          <button class="btn btn-primary" onclick="saveProfile()">💾 Simpan Nama</button>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="glass profile-danger-card">
+          <div class="section-title" style="color:var(--danger)">⚠️ Danger Zone</div>
+          <p style="font-size:14px;color:var(--text-secondary);margin-bottom:20px;line-height:1.6;">
+            Hapus semua data transaksi secara permanen. Tindakan ini tidak bisa dibatalkan.
+          </p>
+          <button class="btn-danger-full" onclick="confirmResetData()">🗑️ Reset All Data</button>
+        </div>
+      </div>
+
+      <!-- Budget Management -->
+      <div class="budget-mgmt-section">
+
+        <!-- Info Budget Sekarang -->
+        <div class="glass budget-info-card">
+          <div class="budget-info-left">
+            <div class="budget-info-icon">💰</div>
+            <div>
+              <div class="budget-info-label">Budget Bulanan Saat Ini</div>
+              <div class="budget-info-value" id="budgetInfoCurrent">Rp0</div>
+            </div>
+          </div>
+          <div class="budget-info-right">
+            <div class="budget-info-stat">
+              <div class="budget-info-stat-label">Terpakai Bulan Ini</div>
+              <div class="budget-info-stat-val danger" id="budgetInfoUsed">Rp0</div>
+            </div>
+            <div class="budget-info-divider"></div>
+            <div class="budget-info-stat">
+              <div class="budget-info-stat-label">Sisa Budget</div>
+              <div class="budget-info-stat-val success" id="budgetInfoRemain">Rp0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dua kolom: Tambah & Ubah -->
+        <div class="budget-action-row">
+
+          <!-- Tambah Budget -->
+          <div class="glass budget-action-card">
+            <div class="budget-action-header">
+              <div class="budget-action-icon add">➕</div>
+              <div>
+                <div class="budget-action-title">Tambah Budget</div>
+                <div class="budget-action-sub">Tambahkan ke budget yang ada</div>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+              <div class="input-prefix-wrap">
+                <span class="input-prefix">Rp</span>
+                <input type="text" id="budgetAddAmount"
+                  placeholder="500.000"
+                  inputmode="numeric" autocomplete="off"
+                  oninput="formatBudgetInput(this,'budgetAddHint')" />
+              </div>
+              <div class="budget-input-hint" id="budgetAddHint"></div>
+            </div>
+            <button class="btn-budget-add" onclick="addBudget()">➕ Tambah Budget</button>
+          </div>
+
+          <!-- Ubah Budget -->
+          <div class="glass budget-action-card">
+            <div class="budget-action-header">
+              <div class="budget-action-icon edit">✏️</div>
+              <div>
+                <div class="budget-action-title">Ubah Budget</div>
+                <div class="budget-action-sub">Ganti dengan nominal baru</div>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+              <div class="input-prefix-wrap">
+                <span class="input-prefix">Rp</span>
+                <input type="text" id="budgetNewAmount"
+                  placeholder="2.000.000"
+                  inputmode="numeric" autocomplete="off"
+                  oninput="formatBudgetInput(this,'budgetNewHint')" />
+              </div>
+              <div class="budget-input-hint" id="budgetNewHint"></div>
+            </div>
+            <button class="btn-budget-edit" onclick="changeBudget()">✏️ Ubah Budget</button>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+    <!-- end section-profile -->
+
+  </main>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="mobile-nav">
+    <div class="mobile-nav-inner">
+      <button class="mobile-nav-btn active" data-section="dashboard" onclick="showSection('dashboard',this)">
+        <span class="nav-icon">🏠</span>Dashboard
+      </button>
+      <button class="mobile-nav-btn" data-section="add" onclick="showSection('add',this)">
+        <span class="nav-icon">➕</span>Add
+      </button>
+      <button class="mobile-nav-btn" data-section="chart" onclick="showSection('chart',this)">
+        <span class="nav-icon">📊</span>Chart
+      </button>
+      <button class="mobile-nav-btn" data-section="history" onclick="showSection('history',this)">
+        <span class="nav-icon">📅</span>History
+      </button>
+      <button class="mobile-nav-btn" data-section="profile" onclick="showSection('profile',this)">
+        <span class="nav-icon">👤</span>Profile
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Confirm Reset Modal -->
+<div class="modal-overlay" id="confirmModal" onclick="closeConfirmModal(event)">
+  <div class="modal glass confirm-modal" id="confirmModalContent">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">Hapus Semua Data?</div>
+    <div class="confirm-desc">
+      Semua data transaksi akan dihapus secara permanen.<br/>
+      Tindakan ini <strong>tidak bisa dibatalkan</strong>.
+    </div>
+    <div class="confirm-actions">
+      <button class="btn-confirm-cancel" onclick="closeConfirmModalDirect()">Batal</button>
+      <button class="btn-confirm-delete" onclick="executeResetData()">🗑️ Ya, Hapus Semua</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="historyModal" onclick="closeModal(event)">
+  <div class="modal glass" id="modalContent">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Month Detail</div>
+      <button class="btn-icon modal-close-btn" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-stats" id="modalStats"></div>
+    <div class="divider"></div>
+    <div class="tx-list" id="modalTxList"></div>
+    <div style="margin-top:20px">
+      <button class="btn-modal-exit" onclick="closeModalDirect()">← Kembali ke History</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer class="app-footer" id="appFooter">
+  <div class="footer-inner">
+
+    <div class="footer-top">
+      <!-- Brand -->
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <img src="logo.svg" alt="Expense Counter" width="32" height="32" />
+          <span>Expense Counter</span>
+        </div>
+        <p class="footer-desc">
+          Kelola pengeluaran harianmu dengan mudah.<br/>
+          Tetap dalam anggaran, raih tujuan finansialmu.
+        </p>
+      </div>
+
+      <!-- Links -->
+      <div class="footer-links-group">
+        <div class="footer-col">
+          <div class="footer-col-title">Fitur</div>
+          <ul>
+            <li><a href="#" onclick="showSection('dashboard',null);return false;">Dashboard</a></li>
+            <li><a href="#" onclick="showSection('add',null);return false;">Tambah Transaksi</a></li>
+            <li><a href="#" onclick="showSection('chart',null);return false;">Statistik</a></li>
+            <li><a href="#" onclick="showSection('history',null);return false;">Riwayat</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <div class="footer-col-title">Akun</div>
+          <ul>
+            <li><a href="#" onclick="showSection('profile',null);return false;">Profil</a></li>
+            <li><a href="#" onclick="showSection('profile',null);return false;">Edit Budget</a></li>
+            <li><a href="#" onclick="toggleTheme();return false;">Ganti Tema</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <div class="footer-col-title">Info</div>
+          <ul>
+            <li><a href="#">Tentang Aplikasi</a></li>
+            <li><a href="#">Privasi</a></li>
+            <li><a href="#">Kontak</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-divider"></div>
+
+    <div class="footer-bottom">
+      <span class="footer-copy">&copy; 2026 Expense Counter &mdash; an. All rights reserved.</span>
+      <span class="footer-badge">Made with love for better spending habits</span>
+    </div>
+
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
+
